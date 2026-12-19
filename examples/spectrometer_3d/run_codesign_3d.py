@@ -19,6 +19,10 @@ import glob
 import os
 import re
 
+# Windows/conda: PyTorch and NumPy/MKL can each load an OpenMP runtime (libiomp5md.dll), which aborts
+# the process ("OMP: Error #15"). The usual workaround; remove it if your environment does not need it.
+os.environ.setdefault("KMP_DUPLICATE_LIB_OK", "TRUE")
+
 import numpy as np
 import torch
 

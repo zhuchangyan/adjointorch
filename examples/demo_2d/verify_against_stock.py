@@ -6,13 +6,16 @@ written as a PyTorch loss over a 3-port T (ports 1 and 3 get zero weight but sti
 adjoint simulations). The two adjoint gradients must agree to rounding error; any larger
 difference is a bug in the bridge.
 
-    python verify_against_stock.py
+    python verify_against_stock.py        # gradient equivalence (1 forward + adjoints each)
+    python verify_against_stock.py --fd   # also: stock FOM vs finite differences (reference error level)
 """
+import json
 import os
+import sys
 import numpy as np
 import torch
 import adjointorch as at
-from adjointorch.lumerical import ScipyOptimizer, build_optimization, configure_engine
+from adjointorch.lumerical import ScipyOptimizer, build_optimization, check_gradient, configure_engine
 from lumopt.figures_of_merit.modematch import ModeMatch
 from lumopt.optimization import Optimization
 from lumopt.geometries.topology import TopologyOptimization2D
@@ -60,4 +63,18 @@ f_o, g_o = gradient(ours, os.path.join(DEMO, "runs", "equiv_ours"))
 print(f"objective  stock = {f_s:.10e}   adjointorch = {f_o:.10e}")
 print(f"|g| stock = {np.linalg.norm(g_s):.6e}   |g| adjointorch = {np.linalg.norm(g_o):.6e}")
 print(f"relative difference of gradient vectors: {np.linalg.norm(g_o - g_s) / np.linalg.norm(g_s):.3e}")
+np.savez(os.path.join(DEMO, "runs", "verify_against_stock.npz"), g_stock=g_s, g_adjointorch=g_o,
+         f_stock=f_s, f_adjointorch=f_o)
 print(f"cosine similarity: {g_o @ g_s / np.linalg.norm(g_o) / np.linalg.norm(g_s):.12f}")
+
+if "--fd" in sys.argv:
+    # Reference: how well does lumopt's own adjoint gradient match finite differences on this device?
+    stock_fd = Optimization(base_script=configure_engine(SCRIPT, gpu=False), wavelengths=wl,
+                            fom=ModeMatch("fom_2", "fundamental mode", "Forward", norm_p=1), geometry=geometry(),
+                            optimizer=ScipyOptimizer(max_iter=1, method="L-BFGS-B"), use_deps=False,
+                            hide_fdtd_cad=True, plot_history=False, store_all_simulations=False)
+    h = 0.005
+    res = check_gradient(stock_fd, at.TorchFOMContext(lambda T: T.sum(), [at.Port("fom_2")]), h=h,
+                         working_dir=os.path.join(DEMO, "runs", "stock_fd"))
+    with open(os.path.join(DEMO, "runs", f"gradcheck_stock_h{h:g}.json"), "w") as f:
+        json.dump([{"label": r.label, "fd": r.finite_difference, "adjoint": r.adjoint} for r in res], f, indent=1)

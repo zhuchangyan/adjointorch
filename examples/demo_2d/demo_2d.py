@@ -9,7 +9,12 @@ readings. ``--decoder ridge`` (default for the check) is parameter-free;
 """
 
 import argparse
+import json
 import os
+
+# Windows/conda: PyTorch and NumPy/MKL can each load an OpenMP runtime (libiomp5md.dll), which aborts
+# the process ("OMP: Error #15"). The usual workaround; remove it if your environment does not need it.
+os.environ.setdefault("KMP_DUPLICATE_LIB_OK", "TRUE")
 
 import numpy as np
 import torch
@@ -82,10 +87,20 @@ def main():
         results = check_gradient(opt, ctx, h=args.h, working_dir=workdir)
         worst = max(r.relative_error for r in results)
         print(f"worst relative error: {worst:.2%}")
+        with open(os.path.join(HERE, "runs", f"gradcheck_{decoder_kind}_h{args.h:g}.json"), "w") as f:
+            json.dump([{"label": r.label, "fd": r.finite_difference, "adjoint": r.adjoint} for r in results], f, indent=1)
         return
 
+    # Record the design and T at every accepted iteration (runs before the decoder update).
+    accepted = {"T": [], "params": []}
+    optimizer.add_accept_hook(lambda: (accepted["T"].append(ctx.last_T.copy()),
+                                       accepted["params"].append(np.array(geometry.get_current_params()).copy())))
     geometry.progress_continuation = lambda: False  # demo: skip the binarisation phase
     opt.run(working_dir=workdir)
+    np.savez(os.path.join(HERE, "runs", f"optimize_{decoder_kind}.npz"),
+             loss=np.array([float(f) for f in opt.fom_hist]), T=np.array(accepted["T"]),
+             params=np.array(accepted["params"]), grid=x, wavelengths=Wavelengths(1500e-9, 1600e-9, N_WL).asarray(),
+             decoder_history=np.array(trainer.history if trainer else []))
     print("loss per accepted iteration:", [f"{float(f):.4e}" for f in opt.fom_hist])
     if trainer:
         print("decoder updates (loss before -> after):",
