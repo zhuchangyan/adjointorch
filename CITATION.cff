@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+type: software
+title: "adjointorch: PyTorch losses as adjoint figures of merit for FDTD inverse design"
+authors:
+  - family-names: Zhu
+    given-names: Changyan
+version: 0.1.0
+date-released: 2026-12-19
+license: MIT
+repository-code: "https://github.com/zhuchangyan/adjointorch"
+keywords:
+  - FDTD
+  - adjoint method
+  - inverse design
+  - PyTorch
+  - photonics

@@ -188,7 +188,28 @@ scripts save in `examples/demo_2d/runs/`.
 
 ## Citation
 
-If you use this code, please cite: *to be added*.
+If you use adjointorch in your research, please cite it as software (GitHub's "Cite this
+repository" button gives the same entry from [CITATION.cff](CITATION.cff)):
+
+```bibtex
+@software{zhu_adjointorch_2026,
+  author  = {Zhu, Changyan},
+  title   = {adjointorch: PyTorch losses as adjoint figures of merit for FDTD inverse design},
+  year    = {2026},
+  version = {0.1.0},
+  url     = {https://github.com/zhuchangyan/adjointorch},
+  license = {MIT}
+}
+```
+
+A paper describing the method and its application to an on-chip spectrometer is in preparation;
+this section will point to it once it is available.
+
+## Acknowledgements
+
+Much of the library code, tests and documentation was written with the help of Claude Opus 5.5
+(Anthropic) through Claude Code. The method, the original research implementation and the
+verification against Lumerical are the author's.
 
 ## License
 
